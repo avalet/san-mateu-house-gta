@@ -1,0 +1,353 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d1520;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #f4f1ea;
+}
+
+#game-container {
+  position: fixed;
+  inset: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Splash Screen */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(10,16,26,0.35), rgba(8,12,20,0.78));
+  backdrop-filter: blur(2px);
+}
+
+.splash-card {
+  text-align: center;
+  padding: 2.2rem 2.6rem;
+  background: rgba(12, 18, 28, 0.86);
+  border: 2px solid #f5c542;
+  border-radius: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  max-width: 440px;
+}
+
+.gta-eyebrow {
+  letter-spacing: 0.28em;
+  font-size: 0.78rem;
+  color: #f5c542;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.gta-title {
+  font-size: 2.75rem;
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 4px 0 #000, 0 8px 20px rgba(0,0,0,0.7);
+}
+
+.gta-title span {
+  color: #f5c542;
+}
+
+.gta-sub {
+  margin-top: 0.7rem;
+  font-size: 0.92rem;
+  color: #c8cfd9;
+}
+
+#load-status {
+  margin-top: 1.1rem;
+  font-size: 0.84rem;
+  color: #9ec0e6;
+}
+
+#play-btn {
+  margin-top: 1.1rem;
+  padding: 0.82rem 3.2rem;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #101418;
+  background: #6c727a;
+  border: none;
+  border-radius: 6px;
+  cursor: not-allowed;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+#play-btn.ready {
+  background: #f5c542;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(245, 197, 66, 0.4);
+}
+
+#play-btn.ready:hover {
+  background: #ffd666;
+  transform: scale(1.04);
+}
+
+.splash-hints {
+  margin-top: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem 0.9rem;
+  font-size: 0.76rem;
+  color: #b7c0cc;
+}
+
+.splash-hints b {
+  color: #f5c542;
+}
+
+/* HUD */
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#help-panel {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(10, 15, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 3px solid #f5c542;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.74rem;
+}
+
+.help-head {
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #f5c542;
+  margin-bottom: 5px;
+}
+
+.help-head span {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 2px 14px;
+}
+
+#help-panel.collapsed .help-grid {
+  display: none;
+}
+
+#help-panel b {
+  color: #f5c542;
+}
+
+#status-panel {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  text-align: right;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+#stars {
+  font-size: 1.45rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.star {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.star.on {
+  color: #f5c542;
+  text-shadow: 0 0 12px rgba(245, 197, 66, 0.75), 0 2px 3px #000;
+}
+
+.status-row {
+  margin-top: 4px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+#clock-label {
+  color: #e2e8f0;
+  background: rgba(10, 15, 24, 0.65);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+#cam-badge {
+  color: #101418;
+  background: #f5c542;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+#zone-label {
+  margin-top: 5px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+#mode-badges {
+  margin-top: 3px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #7dd3fc;
+}
+
+#radar-wrap {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+#radar {
+  display: block;
+}
+
+#interact-prompt {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 15, 24, 0.85);
+  border: 1.5px solid #f5c542;
+  color: #f5c542;
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding: 7px 16px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+#interact-prompt.show {
+  opacity: 1;
+}
+
+#toast {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%) scale(0.92);
+  background: rgba(10, 14, 22, 0.88);
+  border-top: 2px solid #f5c542;
+  border-bottom: 2px solid #f5c542;
+  padding: 10px 28px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+#toast-title {
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #f5c542;
+}
+
+#toast-sub {
+  margin-top: 2px;
+  font-size: 0.84rem;
+  color: #e2e8f0;
+}
+
+/* Mobile Touch Controls */
+#touch-controls {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  #touch-controls {
+    display: block;
+  }
+  #radar-wrap {
+    transform: scale(0.76);
+    transform-origin: bottom left;
+    bottom: 140px;
+  }
+}
+
+#joy-base {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+#joy-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(245, 197, 66, 0.82);
+}
+
+#touch-btns {
+  position: absolute;
+  bottom: 28px;
+  right: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+#touch-btns button {
+  padding: 12px 16px;
+  font-weight: 800;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  border: 1.5px solid #f5c542;
+  background: rgba(12, 18, 28, 0.82);
+  color: #f5c542;
+}

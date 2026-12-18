@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Grand Theft San Mateu — 19 Carrer St Francesc</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Splash Overlay -->
+  <div id="splash">
+    <div class="splash-card">
+      <div class="gta-eyebrow">SAN MATEU, SPAIN</div>
+      <h1 class="gta-title">GRAND THEFT<br /><span>SAN MATEU</span></h1>
+      <div class="gta-sub">19 Carrer St Francesc — 3D Interactive Townhouse</div>
+      <p id="load-status">Loading 3D house from Blender…</p>
+      <button id="play-btn" disabled>PLAY</button>
+      <div class="splash-hints">
+        <span><b>WASD</b> Move</span>
+        <span><b>Mouse</b> Look</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>V</b> Camera</span>
+        <span><b>1–4</b> Floors</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game GTA HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top-left compact controls -->
+    <div id="help-panel">
+      <div class="help-head">CONTROLS <span>[H]</span></div>
+      <div class="help-grid">
+        <span><b>WASD</b> Move</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>Space</b> Jump</span>
+        <span><b>E</b> Door</span>
+        <span><b>V</b> Camera</span>
+        <span><b>T</b> Time</span>
+        <span><b>R</b> Pre-Demo</span>
+        <span><b>C</b> Cutaway</span>
+        <span><b>1–4</b> Floors</span>
+        <span><b>Drag/Click</b> Look</span>
+      </div>
+    </div>
+
+    <!-- Top-right GTA Status (Stars, Clock, Zone) -->
+    <div id="status-panel">
+      <div id="stars"></div>
+      <div class="status-row">
+        <span id="clock-label">16:30</span>
+        <span id="cam-badge">3RD CLOSE</span>
+      </div>
+      <div id="zone-label">Carrer St Francesc</div>
+      <div id="mode-badges"></div>
+    </div>
+
+    <!-- Bottom-left Radar Minimap -->
+    <div id="radar-wrap">
+      <canvas id="radar" width="176" height="176"></canvas>
+    </div>
+
+    <!-- Bottom-center Interaction Prompt -->
+    <div id="interact-prompt"></div>
+
+    <!-- Discovery / Mode Toast -->
+    <div id="toast">
+      <div id="toast-title"></div>
+      <div id="toast-sub"></div>
+    </div>
+
+    <!-- Touch controls (shown on touch devices) -->
+    <div id="touch-controls">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+      <div id="touch-btns">
+        <button id="btn-door">DOOR</button>
+        <button id="btn-cam">CAM</button>
+        <button id="btn-jump">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
