@@ -43,7 +43,6 @@ const btnPlacesClose = document.getElementById('btn-places-close');
 const pauseModal = document.getElementById('pause-modal');
 const btnResume = document.getElementById('btn-resume');
 const btnRestart = document.getElementById('btn-restart');
-const sliderAmb = document.getElementById('slider-amb');
 const sliderSfx = document.getElementById('slider-sfx');
 const wonModal = document.getElementById('won-modal');
 const wonSummary = document.getElementById('won-summary');
@@ -128,27 +127,28 @@ const state = {
   currentZone: 'CARRER DE SANT FRANCESC',
 };
 
-// Fast-Travel Spots (Three.js world coordinates)
+// Fast-Travel Spots (Three.js world coordinates aligned to real OSM Sant Mateu map)
 const PLACES = {
-  street:   { pos: new THREE.Vector3(0.0, -0.04, 2.05),  yaw: Math.PI, camYaw: 0.25 },
+  street:   { pos: new THREE.Vector3(0.0, -0.04, 2.05),   yaw: Math.PI, camYaw: 0.25 },
   rdc:      { pos: new THREE.Vector3(-0.05, 0.02, -1.35), yaw: Math.PI, camYaw: 0.0 },
-  floor1:   { pos: new THREE.Vector3(0.0, 2.88, -1.85),  yaw: Math.PI, camYaw: 0.0 },
+  floor1:   { pos: new THREE.Vector3(0.0, 2.88, -1.85),   yaw: Math.PI, camYaw: 0.0 },
   floor2:   { pos: new THREE.Vector3(-0.05, 5.68, -1.85), yaw: Math.PI, camYaw: 0.0 },
   bulkhead: { pos: new THREE.Vector3(-0.35, 8.48, -1.85), yaw: 0.0,     camYaw: Math.PI },
-  terrace:  { pos: new THREE.Vector3(2.15, 8.49, -2.05), yaw: -0.6,    camYaw: -2.4 },
-  park:     { pos: new THREE.Vector3(2.5, 0.05, -44.0),  yaw: Math.PI, camYaw: 0.2 },
+  terrace:  { pos: new THREE.Vector3(2.25, 8.49, -1.35),  yaw: -0.6,    camYaw: -2.4 },
+  park:     { pos: new THREE.Vector3(-2.5, 0.08, -42.5),  yaw: Math.PI, camYaw: 0.15 },
 };
 
-// 6 Iconic Landmarks
+// 6 Iconic Landmarks (aligned to real OSM Sant Mateu map)
 const LANDMARKS = [
   { id: 'entry',   label: '19 Carrer de Sant Francesc', pos: new THREE.Vector3(0.0, 0.65, 1.05) },
   { id: 'rdc',     label: 'RDC Catalan-Vault Stairs',   pos: new THREE.Vector3(-0.1, 0.65, -2.75) },
   { id: 'floor1',  label: '1st Floor Living & Kitchen', pos: new THREE.Vector3(0.0, 3.45, -2.20) },
   { id: 'floor2',  label: '2nd Floor Beamed Bedroom',   pos: new THREE.Vector3(0.0, 6.25, -2.05) },
-  { id: 'terrace', label: 'L-Shaped Rooftop Terrace',   pos: new THREE.Vector3(2.2, 9.05, -2.05) },
-  { id: 'park',    label: 'Parc del Pla de Sant Pere',  pos: new THREE.Vector3(3.0, 0.75, -47.0) },
+  { id: 'terrace', label: 'L-Shaped Rooftop Terrace',   pos: new THREE.Vector3(2.2, 9.05, -1.65) },
+  { id: 'park',    label: 'Parc del Pla de Sant Pere',  pos: new THREE.Vector3(-2.5, 0.75, -49.0) },
 ];
 const beaconMeshes = [];
+let realMapData = { streets: [], parks: [] };
 
 // World, Doors & Character Containers
 const collidableMeshes = [];
@@ -413,12 +413,14 @@ function buildLandmarkBeacons() {
 
 async function initWorld() {
   try {
-    const [houseGltf, villageGltf, playerGltf] = await Promise.all([
+    const [houseGltf, villageGltf, playerGltf, mapJson] = await Promise.all([
       loadGLB('./assets/web/house_web.glb', 'house'),
       loadGLB('./assets/web/village_web.glb', 'village'),
       loadGLB('./assets/web/player_web.glb', 'player'),
+      fetch('./assets/web/sant_mateu_map.json').then((r) => r.json()).catch(() => ({ streets: [], parks: [] })),
       applyTimeOfDay(0).then(() => { loadProgress.hdr = 1; updateLoadUI(); }),
     ]);
+    realMapData = mapJson || { streets: [], parks: [] };
 
     // 1. House
     const houseRoot = houseGltf.scene;
@@ -571,7 +573,6 @@ function setMode(m) {
   pauseModal.classList.toggle('hidden', m !== 'paused');
   wonModal.classList.toggle('hidden', m !== 'won');
   placesDrawer.classList.add('hidden');
-  audio.setPaused(m === 'paused');
   syncTouchUI();
 }
 
@@ -604,21 +605,49 @@ function discoverLandmark(lm) {
   }
 }
 
+function distPointSeg2D(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay;
+  const wx = px - ax, wy = py - ay;
+  const c1 = vx * wx + vy * wy;
+  if (c1 <= 0) return Math.hypot(px - ax, py - ay);
+  const c2 = vx * vx + vy * vy;
+  if (c2 <= c1) return Math.hypot(px - bx, py - by);
+  const t = c1 / c2;
+  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+}
+
 function updateZoneLabel() {
   const p = player.pos;
   const inHouse = p.x >= -1.6 && p.x <= 1.6 && p.z >= -8.5 && p.z <= 0.2;
   const onTerrace = p.x >= 0.4 && p.x <= 4.3 && p.z >= -4.25 && p.z <= 0.2 && p.y >= 8.0;
   let z = 'CARRER DE SANT FRANCESC';
+
   if (onTerrace) z = '#19 — L-SHAPED ROOFTOP TERRACE';
   else if (inHouse) {
     if (p.y >= 8.0) z = '#19 — 3F WATER TANK BULKHEAD';
     else if (p.y >= 5.2) z = '#19 — 2F BEDROOM & ATTIC';
     else if (p.y >= 2.4) z = '#19 — 1ST FLOOR LIVING & KITCHEN';
     else z = '#19 — GROUND FLOOR (RDC)';
-  } else if (p.z < -36) z = 'PARC DEL PLA DE SANT PERE';
-  else if (p.z < -26) z = 'PLA DE SANT PERE';
-  else if (p.x < -21 && p.x > -29) z = 'CARRER DE SANT ANTONI';
-  else if (p.x > 37 && p.x < 45) z = 'CARRER DE LA VERGE';
+  } else if (p.x >= -16.5 && p.x <= 11.5 && p.z <= -29.0 && p.z >= -70.0) {
+    z = 'PARC DEL PLA DE SANT PERE';
+  } else if (realMapData.streets && realMapData.streets.length > 0) {
+    // Match exact real Spanish street name from OpenStreetMap! (Three Z = -Blender Y)
+    const bx = p.x;
+    const by = -p.z;
+    let bestName = null;
+    let bestD = 18.0;
+    for (const st of realMapData.streets) {
+      if (!st.name || !st.pts || st.pts.length < 2) continue;
+      for (let i = 0; i < st.pts.length - 1; i++) {
+        const d = distPointSeg2D(bx, by, st.pts[i][0], st.pts[i][1], st.pts[i + 1][0], st.pts[i + 1][1]);
+        if (d < bestD) {
+          bestD = d;
+          bestName = st.name;
+        }
+      }
+    }
+    if (bestName) z = bestName.toUpperCase();
+  }
 
   if (z !== state.currentZone) {
     state.currentZone = z;
@@ -666,14 +695,14 @@ function switchAnim(targetName) {
 }
 
 // ============================================================================
-// MINIMAP (GTA Radar)
+// MINIMAP (Real Sant Mateu OpenStreetMap GTA Radar!)
 // ============================================================================
 function drawMinimap() {
   const w = minimapCanvas.width;
   const h = minimapCanvas.height;
   const cx = w * 0.5;
   const cy = h * 0.5;
-  const scale = 2.0; // pixels per meter
+  const scale = 1.65; // pixels per meter
 
   minimapCtx.clearRect(0, 0, w, h);
   minimapCtx.fillStyle = '#181e28';
@@ -682,44 +711,60 @@ function drawMinimap() {
   minimapCtx.save();
   minimapCtx.translate(cx, cy);
 
-  const toMap = (wx, wz) => [(wx - player.pos.x) * scale, -(wz - player.pos.z) * scale];
+  // Blender (bx, by) -> Three.js (bx, -by); Minimap: +X right, +Z (North) UP -> canvasY = -(wz - pz)
+  const toMapThree = (wx, wz) => [(wx - player.pos.x) * scale, -(wz - player.pos.z) * scale];
+  const toMapOSM = (bx, by) => toMapThree(bx, -by);
 
-  // Streets
-  minimapCtx.fillStyle = '#4c5460';
-  // Carrer de Sant Francesc (Z: 0..3.8)
-  const [sfX, sfY] = toMap(-55, 3.8);
-  minimapCtx.fillRect(sfX, sfY, 130 * scale, 3.8 * scale);
-  // C. de Sant Antoni (X: -27..-23)
-  const [saX, saY] = toMap(-27, 45);
-  minimapCtx.fillRect(saX, saY, 4 * scale, 90 * scale);
-  // C. de la Verge (X: 39..43)
-  const [vgX, vgY] = toMap(39, 45);
-  minimapCtx.fillRect(vgX, vgY, 4 * scale, 90 * scale);
-  // Pla de Sant Pere (Z: -36..-28)
-  const [spX, spY] = toMap(-55, -28);
-  minimapCtx.fillRect(spX, spY, 130 * scale, 8 * scale);
+  // 1. Real OSM Park polygons (Parc del Pla de Sant Pere)
+  if (realMapData.parks) {
+    minimapCtx.fillStyle = '#2d613c';
+    for (const pk of realMapData.parks) {
+      if (!pk.pts || pk.pts.length < 3) continue;
+      minimapCtx.beginPath();
+      pk.pts.forEach(([bx, by], idx) => {
+        const [mx, my] = toMapOSM(bx, by);
+        if (idx === 0) minimapCtx.moveTo(mx, my);
+        else minimapCtx.lineTo(mx, my);
+      });
+      minimapCtx.closePath();
+      minimapCtx.fill();
+    }
+  }
 
-  // Parc del Pla de Sant Pere
-  minimapCtx.fillStyle = '#2d5c3a';
-  const [pkX, pkY] = toMap(-35, -36);
-  minimapCtx.fillRect(pkX, pkY, 80 * scale, 26 * scale);
+  // 2. Real OSM Street Polylines of Sant Mateu!
+  if (realMapData.streets) {
+    minimapCtx.lineCap = 'round';
+    minimapCtx.lineJoin = 'round';
+    for (const st of realMapData.streets) {
+      if (!st.pts || st.pts.length < 2) continue;
+      minimapCtx.strokeStyle = st.highway === 'tertiary' ? '#6c7685' : '#505966';
+      minimapCtx.lineWidth = Math.max(2.5, (st.width || 4.2) * scale);
+      minimapCtx.beginPath();
+      st.pts.forEach(([bx, by], idx) => {
+        const [mx, my] = toMapOSM(bx, by);
+        if (idx === 0) minimapCtx.moveTo(mx, my);
+        else minimapCtx.lineTo(mx, my);
+      });
+      minimapCtx.stroke();
+    }
+  }
 
-  // #19 Carrer de Sant Francesc highlight
+  // 3. #19 Carrer de Sant Francesc highlight
   minimapCtx.fillStyle = '#378b53';
-  const [hX, hY] = toMap(-1.47, 0);
+  const [hX, hY] = toMapThree(-1.47, 0);
   minimapCtx.fillRect(hX, hY, 3.0 * scale, 8.4 * scale);
 
-  // Undiscovered Landmark Dots
+  // 4. Undiscovered Landmark Dots
   for (const lm of LANDMARKS) {
     if (state.discovered.has(lm.id)) continue;
-    const [lx, ly] = toMap(lm.pos.x, lm.pos.z);
+    const [lx, ly] = toMapThree(lm.pos.x, lm.pos.z);
     minimapCtx.fillStyle = '#f2b134';
     minimapCtx.beginPath();
-    minimapCtx.arc(lx, ly, 4.2, 0, Math.PI * 2);
+    minimapCtx.arc(lx, ly, 4.0, 0, Math.PI * 2);
     minimapCtx.fill();
   }
 
-  // Player heading arrow
+  // 5. Player heading arrow
   minimapCtx.rotate(-player.yaw + Math.PI);
   minimapCtx.fillStyle = '#ffffff';
   minimapCtx.beginPath();
@@ -910,7 +955,6 @@ tbtnRun.addEventListener('click', () => {
   state.touchRunToggle = !state.touchRunToggle;
   tbtnRun.classList.toggle('active', state.touchRunToggle);
 });
-sliderAmb.addEventListener('input', (e) => audio.setAmbVolume(parseFloat(e.target.value)));
 sliderSfx.addEventListener('input', (e) => audio.setSfxVolume(parseFloat(e.target.value)));
 
 document.querySelectorAll('.place-btn').forEach((b) => {
