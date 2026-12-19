@@ -1,4 +1,14 @@
+*.blend
 *.blend1
+*.fbx
 __pycache__/
 .DS_Store
 Thumbs.db
+blender_assets/
+unity_export/
+assets/tex/
+assets/Soldier.glb
+assets/19_carrer_st_francesc.glb
+export_web_glbs.py
+export_glb.py
+build_san_mateu_house.py

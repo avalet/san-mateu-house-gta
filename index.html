@@ -2,89 +2,147 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Grand Theft San Mateu — 19 Carrer St Francesc</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#141820" />
+  <title>Sant Mateu — 19 Carrer de Sant Francesc</title>
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">
-    {
-      "imports": {
-        "three": "./vendor/three.module.min.js"
-      }
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.min.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
     }
+  }
   </script>
 </head>
 <body>
-  <div id="game-container"></div>
+  <canvas id="game-canvas"></canvas>
 
-  <!-- Title Splash Overlay -->
-  <div id="splash">
-    <div class="splash-card">
-      <div class="gta-eyebrow">SAN MATEU, SPAIN</div>
-      <h1 class="gta-title">GRAND THEFT<br /><span>SAN MATEU</span></h1>
-      <div class="gta-sub">19 Carrer St Francesc — 3D Interactive Townhouse</div>
-      <p id="load-status">Loading 3D house from Blender…</p>
-      <button id="play-btn" disabled>PLAY</button>
-      <div class="splash-hints">
-        <span><b>WASD</b> Move</span>
-        <span><b>Mouse</b> Look</span>
-        <span><b>Shift</b> Sprint</span>
-        <span><b>V</b> Camera</span>
-        <span><b>1–4</b> Floors</span>
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="overlay visible">
+    <div class="loading-card">
+      <div class="brand-kicker">19 CARRER DE SANT FRANCESC • CASTELLÓN, SPAIN</div>
+      <h1 class="brand-title">SANT MATEU</h1>
+      <div class="progress-track">
+        <div id="load-bar" class="progress-fill"></div>
+      </div>
+      <div id="load-status" class="load-status">Loading 3D world &amp; textures… 0%</div>
+    </div>
+  </div>
+
+  <!-- Title Screen (over live sunlit Carrer de Sant Francesc) -->
+  <div id="title-screen" class="overlay hidden">
+    <div class="title-card">
+      <h1 class="brand-title">SANT MATEU</h1>
+      <p class="brand-subtitle">19 CARRER DE SANT FRANCESC &bull; CASTELLÓN, SPAIN</p>
+    </div>
+    <button id="btn-play" class="btn-primary pulse">TAP OR PRESS SPACE TO EXPLORE</button>
+  </div>
+
+  <!-- Gameplay HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Current Zone / Floor -->
+    <div class="hud-top-left">
+      <div class="zone-pill">
+        <span class="zone-accent"></span>
+        <span id="zone-label">CARRER DE SANT FRANCESC</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Discovery & Quick Actions -->
+    <div class="hud-top-right">
+      <div id="discovery-pill" class="hud-pill amber">DISCOVERED 0 / 6</div>
+      <div class="hud-btn-row">
+        <button id="btn-time" class="hud-btn" title="Cycle Time of Day [T]">☀ DAY</button>
+        <button id="btn-places" class="hud-btn" title="Fast Travel / Rooms [F]">🗺 ROOMS</button>
+        <button id="btn-shades" class="hud-btn" title="Toggle Sunglasses [G]">🕶</button>
+        <button id="btn-touch-toggle" class="hud-btn" title="Toggle Touch Pad [M]">🎮</button>
+        <button id="btn-pause" class="hud-btn" title="Pause [Esc]">☰</button>
+      </div>
+    </div>
+
+    <!-- Top Center: Discovery Toast -->
+    <div id="toast-banner" class="toast hidden">DISCOVERED: 19 CARRER DE SANT FRANCESC</div>
+
+    <!-- Bottom Center: Contextual Door Button (Clickable & Tappable!) -->
+    <button id="btn-door-prompt" class="door-prompt hidden">[E] Open Front Door</button>
+
+    <!-- Bottom Left: GTA Radar Minimap (Desktop / Landscape) -->
+    <div id="minimap-wrap" class="minimap-wrap">
+      <canvas id="minimap" width="144" height="144"></canvas>
+      <div class="minimap-n">N</div>
+    </div>
+
+    <!-- Desktop Controls Hint -->
+    <div id="desktop-hints" class="desktop-hints">
+      WASD Move &bull; Shift Sprint &bull; Space Jump &bull; Drag Mouse Orbit &bull; Scroll Zoom &bull; E Door &bull; T Time &bull; F Rooms &bull; G Shades &bull; Esc Pause
+    </div>
+  </div>
+
+  <!-- Mobile / Touch Controls Layer -->
+  <div id="touch-layer" class="touch-layer hidden">
+    <div id="touch-look-zone" class="touch-look-zone"></div>
+    <div id="joy-zone" class="joy-zone">
+      <div id="joy-base" class="joy-base">
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+    </div>
+    <div class="touch-actions">
+      <button id="tbtn-door" class="tbtn tbtn-door">DOOR</button>
+      <div class="touch-actions-row">
+        <button id="tbtn-run" class="tbtn tbtn-sm">RUN</button>
+        <button id="tbtn-jump" class="tbtn tbtn-jump">JUMP</button>
       </div>
     </div>
   </div>
 
-  <!-- In-Game GTA HUD -->
-  <div id="hud" class="hidden">
-    <!-- Top-left compact controls -->
-    <div id="help-panel">
-      <div class="help-head">CONTROLS <span>[H]</span></div>
-      <div class="help-grid">
-        <span><b>WASD</b> Move</span>
-        <span><b>Shift</b> Sprint</span>
-        <span><b>Space</b> Jump</span>
-        <span><b>E</b> Door</span>
-        <span><b>V</b> Camera</span>
-        <span><b>T</b> Time</span>
-        <span><b>R</b> Pre-Demo</span>
-        <span><b>C</b> Cutaway</span>
-        <span><b>1–4</b> Floors</span>
-        <span><b>Drag/Click</b> Look</span>
+  <!-- Fast Travel / Rooms Drawer -->
+  <div id="places-drawer" class="modal hidden">
+    <div class="modal-card">
+      <h2>EXPLORE SANT MATEU &amp; #19</h2>
+      <p class="modal-sub">Jump directly to any floor of your house or walk the village:</p>
+      <div class="places-grid">
+        <button class="place-btn" data-place="street">🏘 Street — #19 Front Door</button>
+        <button class="place-btn" data-place="rdc">🚪 Ground Floor (RDC) &amp; Stairs</button>
+        <button class="place-btn" data-place="floor1">🪵 1st Floor Living &amp; Kitchen</button>
+        <button class="place-btn" data-place="floor2">🛏 2nd Floor Bedroom &amp; Attic</button>
+        <button class="place-btn" data-place="bulkhead">💧 3F Water Tank Bulkhead</button>
+        <button class="place-btn" data-place="terrace">☀ L-Shaped Rooftop Terrace</button>
+        <button class="place-btn" data-place="park">🌳 Parc del Pla de Sant Pere</button>
+      </div>
+      <button id="btn-places-close" class="btn-secondary">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Pause & Audio Settings Modal -->
+  <div id="pause-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2>PAUSED</h2>
+      <div class="slider-row">
+        <label for="slider-amb">Village Ambience</label>
+        <input id="slider-amb" type="range" min="0" max="1" step="0.05" value="0.55" />
+      </div>
+      <div class="slider-row">
+        <label for="slider-sfx">Sound Effects</label>
+        <input id="slider-sfx" type="range" min="0" max="1" step="0.05" value="0.75" />
+      </div>
+      <div class="modal-btns">
+        <button id="btn-resume" class="btn-primary">RESUME</button>
+        <button id="btn-restart" class="btn-terracotta">RESTART</button>
       </div>
     </div>
+  </div>
 
-    <!-- Top-right GTA Status (Stars, Clock, Zone) -->
-    <div id="status-panel">
-      <div id="stars"></div>
-      <div class="status-row">
-        <span id="clock-label">16:30</span>
-        <span id="cam-badge">3RD CLOSE</span>
-      </div>
-      <div id="zone-label">Carrer St Francesc</div>
-      <div id="mode-badges"></div>
-    </div>
-
-    <!-- Bottom-left Radar Minimap -->
-    <div id="radar-wrap">
-      <canvas id="radar" width="176" height="176"></canvas>
-    </div>
-
-    <!-- Bottom-center Interaction Prompt -->
-    <div id="interact-prompt"></div>
-
-    <!-- Discovery / Mode Toast -->
-    <div id="toast">
-      <div id="toast-title"></div>
-      <div id="toast-sub"></div>
-    </div>
-
-    <!-- Touch controls (shown on touch devices) -->
-    <div id="touch-controls">
-      <div id="joy-base"><div id="joy-knob"></div></div>
-      <div id="touch-btns">
-        <button id="btn-door">DOOR</button>
-        <button id="btn-cam">CAM</button>
-        <button id="btn-jump">JUMP</button>
+  <!-- All Landmarks Discovered Celebration Modal -->
+  <div id="won-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2>SANT MATEU DISCOVERED!</h2>
+      <p id="won-summary" class="modal-sub">You explored every floor of 19 Carrer de Sant Francesc and the village!</p>
+      <div class="modal-btns">
+        <button id="btn-continue" class="btn-primary">CONTINUE EXPLORING</button>
+        <button id="btn-won-restart" class="btn-terracotta">RESTART</button>
       </div>
     </div>
   </div>
